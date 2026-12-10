@@ -28,7 +28,8 @@
     let taxaCnyBrl = 0.85;
     const inputCny = document.getElementById('valor-cny');
     const displayBrl = document.getElementById('resultado-brl');
-    const statusTexto = document.getElementById('status-cotacao');
+   fetch('https://er-api.com')
+
 
     fetch('https://er-api.com')
       .then(res => res.json())
