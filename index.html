@@ -23,26 +23,24 @@
   </div>
 
   <script>
-    let taxaCnyUsd = 0.14;
-    let taxaUsdBrl = 5.69;
+    let cotacaoYuan = 0.85;
 
     const TAXA_PROXY = 1.05;     // +5% proxy
-    const SPREAD_BANCO = 1.05;   // +5% spread do banco
-    const TAXA_IOF = 1.04;       // +4% IOF
+    const TAXA_SPREAD = 1.05;    // +5% spread
+    const TAXA_IOF = 1.0399;     // +3,99% IOF
     const TAXA_CEG = 1.03;       // +3% sua taxa
 
     const inputCny = document.getElementById('valor-cny');
     const displayBrl = document.getElementById('resultado-brl');
 
     const dominio = ['open', 'er-api', 'com'].join('.');
-    const apiUrl = 'https://' + dominio + '/v6/latest/USD';
+    const apiUrl = 'https://' + dominio + '/v6/latest/CNY';
 
     fetch(apiUrl)
       .then(res => res.json())
       .then(dados => {
-        if (dados && dados.rates && dados.rates.CNY && dados.rates.BRL) {
-          taxaUsdBrl = dados.rates.BRL;
-          taxaCnyUsd = 1 / dados.rates.CNY;
+        if (dados && dados.rates && dados.rates.BRL) {
+          cotacaoYuan = dados.rates.BRL;
           calcular();
         }
       })
@@ -56,12 +54,14 @@
         return;
       }
 
-      const totalCny = valorCny * TAXA_PROXY;
-      const valorUsd = totalCny * taxaCnyUsd;
-      const valorExato = valorUsd * taxaUsdBrl * SPREAD_BANCO * TAXA_IOF * TAXA_CEG;
+      const comProxy = valorCny * TAXA_PROXY;
+      const emReais = comProxy * cotacaoYuan;
+      const comSpread = emReais * TAXA_SPREAD;
+      const comIof = comSpread * TAXA_IOF;
+      const valorExato = comIof * TAXA_CEG;
 
-      // Arredondamento padrão (até ,49 para baixo | a partir de ,50 para cima)
-      const valorArredondado = Math.round(valorExato);
+      // Arredonda sempre para cima (sem centavos quebrados)
+      const valorArredondado = Math.ceil(valorExato);
 
       displayBrl.textContent = valorArredondado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
