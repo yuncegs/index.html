@@ -22,39 +22,37 @@
     </div>
 
     <p style="margin: 10px 0 4px 0; font-size: 11px; color: #777; text-align: center;">
-      *Já inclui taxa da proxy, IOF e taxa administrativa. Não inclui fretes.
+      *Já inclui taxa da proxy, IOF, taxa administrativa e arredondamento. Não inclui fretes.
     </p>
     <p id="status-cotacao" style="margin: 0; font-size: 11px; color: #999; text-align: center;">Carregando cotação atual...</p>
   </div>
 
   <script>
-    let taxaCnyUsd = 0.14;
-    let taxaUsdBrl = 5.80;
+    let cotacaoYuan = 0.85; // Valor de reserva caso a internet oscile
 
-    // Taxas travadas
-    const TAXA_PROXY = 1.05;   // +5% sobre o valor em Yuan
-    const SPREAD_BANCO = 1.00; // 0% de spread
-    const TAXA_IOF = 1.04;     // +4% de IOF
-    const TAXA_CEG = 1.03;     // +3% da sua taxa
+    // Mesmas taxas da sua planilha + seus 3%
+    const TAXA_PROXY = 1.05;     // +5% sobre o valor em Yuan
+    const TAXA_SPREAD = 1.05;    // +5% de spread
+    const TAXA_IOF = 1.0399;     // +3,99% de IOF
+    const TAXA_CEG = 1.03;       // +3% da sua taxa
 
     const inputCny = document.getElementById('valor-cny');
     const displayBrl = document.getElementById('resultado-brl');
     const statusTexto = document.getElementById('status-cotacao');
 
-    const apiUrl = 'https://' + 'open' + '.' + 'er-api' + '.' + 'com' + '/v6/latest/USD';
+    const apiUrl = 'https://' + 'open' + '.' + 'er-api' + '.' + 'com' + '/v6/latest/CNY';
 
     fetch(apiUrl)
       .then(res => res.json())
       .then(dados => {
-        if (dados && dados.rates && dados.rates.CNY && dados.rates.BRL) {
-          taxaUsdBrl = dados.rates.BRL;
-          taxaCnyUsd = 1 / dados.rates.CNY;
-          statusTexto.textContent = `Cotação atualizada: US$ 1 = R$ ${taxaUsdBrl.toFixed(2).replace('.', ',')}`;
+        if (dados && dados.rates && dados.rates.BRL) {
+          cotacaoYuan = dados.rates.BRL;
+          statusTexto.textContent = `Cotação atualizada: ¥1 = R$ ${cotacaoYuan.toFixed(2).replace('.', ',')}`;
           calcular();
         }
       })
       .catch(() => {
-        statusTexto.textContent = `Cotação base: US$ 1 = R$ ${taxaUsdBrl.toFixed(2).replace('.', ',')}`;
+        statusTexto.textContent = `Cotação base: ¥1 = R$ ${cotacaoYuan.toFixed(2).replace('.', ',')}`;
       });
 
     function calcular() {
@@ -65,11 +63,17 @@
         return;
       }
 
-      const totalCny = valorCny * TAXA_PROXY;
-      const valorUsd = totalCny * taxaCnyUsd;
-      const valorBrl = valorUsd * taxaUsdBrl * SPREAD_BANCO * TAXA_IOF * TAXA_CEG;
+      // Conta em cascata: Proxy -> Real -> Spread -> IOF -> Sua Taxa
+      const comProxy = valorCny * TAXA_PROXY;
+      const emReais = comProxy * cotacaoYuan;
+      const comSpread = emReais * TAXA_SPREAD;
+      const comIof = comSpread * TAXA_IOF;
+      const valorExato = comIof * TAXA_CEG;
 
-      displayBrl.textContent = valorBrl.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      // Arredonda sempre para o próximo número inteiro para cima (ex: 29,23 -> 30,00)
+      const valorArredondado = Math.ceil(valorExato);
+
+      displayBrl.textContent = valorArredondado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
     inputCny.addEventListener('input', calcular);
@@ -77,4 +81,3 @@
 
 </body>
 </html>
-
