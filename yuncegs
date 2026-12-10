@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora Yuan para Real</title>
+</head>
+<body style="margin: 0; padding: 10px; display: flex; justify-content: center; background: transparent;">
+
+  <div id="calc-cny-box" style="width: 100%; max-width: 340px; padding: 20px; border: 1px solid #e0e0e0; border-radius: 12px; font-family: Arial, sans-serif; background: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.06); box-sizing: border-box;">
+    <h3 style="margin: 0 0 14px 0; font-size: 16px; color: #222;">Conversor Yuan (CNY) → Real</h3>
+    
+    <label for="valor-cny" style="display: block; font-size: 13px; color: #555; margin-bottom: 6px;">Valor em Yuan (¥):</label>
+    <div style="display: flex; align-items: center; border: 1px solid #ccc; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; background: #fafafa;">
+      <span style="font-weight: bold; color: #444; margin-right: 6px;">¥</span>
+      <input type="number" id="valor-cny" placeholder="0,00" min="0" step="0.01" style="border: none; background: transparent; width: 100%; font-size: 16px; outline: none;">
+    </div>
+
+    <div style="background: #f4f7f6; padding: 12px; border-radius: 8px; text-align: center;">
+      <span style="font-size: 12px; color: #666; display: block;">Valor estimado em Reais:</span>
+      <strong id="resultado-brl" style="font-size: 22px; color: #1b5e20; display: block; margin-top: 4px;">R$ 0,00</strong>
+    </div>
+
+    <p id="status-cotacao" style="margin: 10px 0 0 0; font-size: 11px; color: #888; text-align: center;">Carregando cotação atual...</p>
+  </div>
+
+  <script>
+    let taxaCnyBrl = 0.85;
+    const inputCny = document.getElementById('valor-cny');
+    const displayBrl = document.getElementById('resultado-brl');
+    const statusTexto = document.getElementById('status-cotacao');
+
+    fetch('https://er-api.com')
+      .then(res => res.json())
+      .then(dados => {
+        if (dados && dados.rates && dados.rates.BRL) {
+          taxaCnyBrl = dados.rates.BRL;
+          statusTexto.textContent = `Cotação atual: ¥1 = R$ ${taxaCnyBrl.toFixed(2).replace('.', ',')}`;
+          calcular();
+        }
+      })
+      .catch(() => {
+        statusTexto.textContent = `Cotação base: ¥1 = R$ ${taxaCnyBrl.toFixed(2).replace('.', ',')}`;
+      });
+
+    function calcular() {
+      const valor = parseFloat(inputCny.value);
+      if (isNaN(valor) || valor < 0) {
+        displayBrl.textContent = 'R$ 0,00';
+        return;
+      }
+      const convertido = valor * taxaCnyBrl;
+      displayBrl.textContent = convertido.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    inputCny.addEventListener('input', calcular);
+  </script>
+
+</body>
+</html>
