@@ -28,10 +28,10 @@
     let taxaCnyBrl = 0.85;
     const inputCny = document.getElementById('valor-cny');
     const displayBrl = document.getElementById('resultado-brl');
-   fetch('https://er-api.com')
+    const statusTexto = document.getElementById('status-cotacao');
+    const apiUrl = 'https://' + 'open' + '.' + 'er-api' + '.' + 'com' + '/v6/latest/CNY';
 
-
-    fetch('https://er-api.com')
+    fetch(apiUrl)
       .then(res => res.json())
       .then(dados => {
         if (dados && dados.rates && dados.rates.BRL) {
@@ -59,3 +59,4 @@
 
 </body>
 </html>
+
